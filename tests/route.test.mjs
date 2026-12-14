@@ -16,3 +16,9 @@ test("routeRows formats departure and arrival", () => {
 test("routeRows handles unknown route", () => {
   assert.deepEqual(routeRows(null), []);
 });
+
+test("routeRows lists every stop for multi-leg routes", () => {
+  const a = { icao: "KDFW", iata: "DFW" };
+  const b = { icao: "KORD", iata: "ORD" };
+  assert.deepEqual(routeRows({ departure: a, arrival: a, stops: [a, b, a] }), [["Route", "DFW → ORD → DFW"]]);
+});

@@ -43,8 +43,8 @@ app.http("route", {
       return { status: 404, jsonBody: { error: "unknown route" } };
     }
 
-    const [departure, arrival] = await Promise.all([airport(codes[0]), airport(codes[codes.length - 1])]);
-    const body = { departure, arrival };
+    const stops = await Promise.all(codes.map(airport));
+    const body = { departure: stops[0], arrival: stops[stops.length - 1], stops };
     if (cache.size > 2000) cache.clear();
     cache.set(callsign, { status: 200, body, expires: Date.now() + HIT_MS });
     return { status: 200, jsonBody: body };

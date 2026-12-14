@@ -25,14 +25,22 @@ export function aircraftRows(meta, callsign) {
   return rows;
 }
 
-/** Departure / arrival rows, e.g. "DFW / KDFW – Dallas Fort Worth International Airport". */
+/**
+ * Departure / arrival rows, e.g. "DFW / KDFW – Dallas Fort Worth International Airport".
+ * Multi-leg routes (the callsign flies several legs a day, often out and back) can't tell
+ * which leg is active, so they are shown as a single "Route" row listing every stop.
+ */
 export function routeRows(route) {
   if (!route) return [];
+  const code = (a) => a.iata || a.icao;
   const fmt = (a) => {
     if (!a) return null;
     const codes = [a.iata, a.icao].filter(Boolean).join(" / ");
     return a.name ? `${codes} – ${a.name}` : codes;
   };
+  if (route.stops && route.stops.length > 2) {
+    return [["Route", route.stops.map(code).join(" → ")]];
+  }
   const rows = [];
   const dep = fmt(route.departure);
   const arr = fmt(route.arrival);
