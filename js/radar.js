@@ -1,7 +1,7 @@
 import { radarPosition } from "./geo.js";
 
 const GREEN = "#39ff7a";
-const SWEEP_MS = 5000; // time for one full rotation of the sweep
+const SWEEP_MS = 15000; // time for one full rotation of the sweep
 
 export class Radar {
   constructor(canvas) {

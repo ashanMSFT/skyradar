@@ -6,7 +6,7 @@ A radar-style web app that shows aircraft flying above your current GPS location
 
 ## Features
 - Browser geolocation centres the radar on you (north is up)
-- Radar canvas with range rings, a sweep that completes one rotation every 5 seconds, and heading-aware aircraft icons
+- Radar canvas with range rings, a sweep that completes one rotation every 15 seconds, in step with the data refresh, and heading-aware aircraft icons
 - Adjustable range (25–250 km); data refreshes every 15 s, with back-off when rate limited
 - Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction
 - OpenSky credentials are kept server-side (never in the browser or the repo)
