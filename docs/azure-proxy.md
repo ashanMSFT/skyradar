@@ -8,7 +8,7 @@ OpenSky only sends CORS headers for its own website, so browsers on `*.github.io
 - returns `Access-Control-Allow-Origin` for the Pages site only.
 
 ## Setup (Azure Portal)
-1. **Create a resource → Function App**. Plan: **Flex Consumption** (or Consumption), runtime **Node.js 20**, OS Linux, pick a region. Note the app name.
+1. **Create a resource → Function App**. Plan: **Flex Consumption** (or Consumption), runtime **Node.js 22**, OS Linux, pick a region. Note the app name.
 2. Function App → **Settings → Environment variables**, add:
    - `OPENSKY_CLIENT_ID`
    - `OPENSKY_CLIENT_SECRET`
