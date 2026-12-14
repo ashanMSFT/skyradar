@@ -1,0 +1,11 @@
+{
+  "name": "skyradar",
+  "version": "1.0.0",
+  "description": "Live radar of aircraft above your location using OpenSky Network data",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/"
+  }
+}

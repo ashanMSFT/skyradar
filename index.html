@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Live radar of aircraft above your current location, powered by the OpenSky Network." />
+    <title>SkyRadar – aircraft above you</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>SkyRadar</h1>
+      <button id="settings-btn" type="button">⚙ Credentials</button>
+    </header>
+    <main>
+      <section id="radar-wrap" hidden>
+        <canvas id="radar" aria-label="Radar display of nearby aircraft"></canvas>
+      </section>
+      <aside>
+        <div class="panel">
+          <label for="range">Range: <strong id="range-label">100 km</strong></label>
+          <input id="range" type="range" min="25" max="250" step="25" value="100" />
+          <p>Aircraft in range: <strong id="count">0</strong></p>
+          <p>Your location: <span id="location">—</span></p>
+          <p id="status" role="status">Starting…</p>
+        </div>
+        <div class="panel" id="details"><p>Click an aircraft on the radar.</p></div>
+      </aside>
+    </main>
+    <dialog id="settings">
+      <form method="dialog" id="settings-form">
+        <h2>OpenSky credentials (optional)</h2>
+        <p>Stored only in this browser's localStorage. Leave empty for anonymous access.</p>
+        <label>Client ID <input id="client-id" autocomplete="off" /></label>
+        <label>Client secret <input id="client-secret" type="password" autocomplete="off" /></label>
+        <menu>
+          <button value="clear">Clear</button>
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="save">Save</button>
+        </menu>
+      </form>
+    </dialog>
+    <footer>
+      Data: <a href="https://opensky-network.org">The OpenSky Network</a>. Not for navigation or safety use.
+    </footer>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
