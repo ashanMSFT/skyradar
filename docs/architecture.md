@@ -2,7 +2,7 @@
 
 ```
 index.html ─ js/main.js (wiring, UI, polling)
-               ├─ js/opensky.js  API client (fetch, optional OAuth2 token, parsing)
+               ├─ js/opensky.js  client for the proxy (fetch, parsing)
                ├─ js/geo.js      pure math: distance, bearing, bounding box, radar projection
                └─ js/radar.js    canvas rendering and hit-testing
 ```
@@ -14,8 +14,11 @@ index.html ─ js/main.js (wiring, UI, polling)
 4. `Radar` projects each aircraft with `radarPosition()` (north up, centre = you) and draws it.
 5. Polling every 15 s; HTTP 429 doubles the interval up to 120 s.
 
+## Why a proxy
+OpenSky blocks cross-origin browser calls (CORS) from anything except its own site, so the app calls a small Azure Function (`api/`) that forwards requests, holds your OpenSky credentials as server-side settings, and caches responses. See [azure-proxy.md](azure-proxy.md).
+
 ## Design decisions
-- **No build/framework**: small app, trivial to host and audit.
-- **No backend**: credentials are optional and stay in localStorage. See [opensky.md](opensky.md).
+- **No build/framework** on the front end: small app, trivial to host and audit.
+- **Credentials stay server-side** in Azure app settings.
 - **XSS safety**: API strings are rendered via `textContent` only.
 - `geo.js` has no DOM dependencies so it is unit-tested in Node (`tests/`).

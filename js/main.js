@@ -3,22 +3,13 @@ import { OpenSkyClient } from "./opensky.js";
 import { Radar } from "./radar.js";
 
 const $ = (id) => document.getElementById(id);
-const CRED_KEY = "skyradar.credentials";
 const BASE_INTERVAL = 15000;
 const MAX_INTERVAL = 120000;
-
-function loadCredentials() {
-  try {
-    return JSON.parse(localStorage.getItem(CRED_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
 
 $("radar-wrap").hidden = false;
 const radar = new Radar($("radar"));
 let user = null;
-let client = new OpenSkyClient(loadCredentials());
+const client = new OpenSkyClient();
 let interval = BASE_INTERVAL;
 let timer = null;
 
@@ -100,25 +91,5 @@ $("range").addEventListener("input", (e) => {
   $("range-label").textContent = `${radar.rangeKm} km`;
 });
 $("range").addEventListener("change", refresh);
-
-const dialog = $("settings");
-$("settings-btn").addEventListener("click", () => {
-  const c = loadCredentials();
-  $("client-id").value = c.clientId || "";
-  $("client-secret").value = c.clientSecret || "";
-  dialog.showModal();
-});
-$("settings-form").addEventListener("submit", (e) => {
-  const clientId = $("client-id").value.trim();
-  const clientSecret = $("client-secret").value.trim();
-  if (e.submitter?.value === "cancel") return;
-  if (e.submitter?.value === "clear" || !clientId || !clientSecret) {
-    localStorage.removeItem(CRED_KEY);
-  } else {
-    localStorage.setItem(CRED_KEY, JSON.stringify({ clientId, clientSecret }));
-  }
-  client = new OpenSkyClient(loadCredentials());
-  refresh();
-});
 
 locate();

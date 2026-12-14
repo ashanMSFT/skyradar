@@ -9,7 +9,7 @@ A radar-style web app that shows aircraft flying above your current GPS location
 - Radar canvas with range rings, rotating sweep, heading-aware aircraft icons
 - Adjustable range (25–250 km), auto-refresh every 15 s with back-off on rate limits
 - Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance/direction
-- Optional OpenSky API client credentials (kept in your browser's localStorage only)
+- Optional OpenSky API client credentials, kept server-side in an Azure Function proxy
 
 ## Run locally
 ```bash
@@ -20,10 +20,12 @@ npm test         # unit tests (Node 18+)
 ```
 
 ## Deploy
-Pushing to `main` runs `.github/workflows/pages.yml`. One-time setup: **Settings → Pages → Source: GitHub Actions**.
+1. **Proxy:** follow [docs/azure-proxy.md](docs/azure-proxy.md) (free-tier Azure Function) and set `API_BASE` in `js/config.js`.
+2. **Site:** pushing to `main` runs `.github/workflows/pages.yml`. One-time: **Settings → Pages → Source: GitHub Actions**.
 
 ## Docs
 - [Architecture](docs/architecture.md)
+- [Azure proxy setup](docs/azure-proxy.md)
 - [OpenSky API & authentication](docs/opensky.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)

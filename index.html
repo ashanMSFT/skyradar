@@ -10,7 +10,6 @@
   <body>
     <header>
       <h1>SkyRadar</h1>
-      <button id="settings-btn" type="button">⚙ Credentials</button>
     </header>
     <main>
       <section id="radar-wrap" hidden>
@@ -27,19 +26,6 @@
         <div class="panel" id="details"><p>Click an aircraft on the radar.</p></div>
       </aside>
     </main>
-    <dialog id="settings">
-      <form method="dialog" id="settings-form">
-        <h2>OpenSky credentials (optional)</h2>
-        <p>Stored only in this browser's localStorage. Leave empty for anonymous access.</p>
-        <label>Client ID <input id="client-id" autocomplete="off" /></label>
-        <label>Client secret <input id="client-secret" type="password" autocomplete="off" /></label>
-        <menu>
-          <button value="clear">Clear</button>
-          <button value="cancel" formnovalidate>Cancel</button>
-          <button value="save">Save</button>
-        </menu>
-      </form>
-    </dialog>
     <footer>
       Data: <a href="https://opensky-network.org">The OpenSky Network</a>. Not for navigation or safety use.
     </footer>

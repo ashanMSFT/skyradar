@@ -1,18 +1,14 @@
 # OpenSky API and authentication
 
-Endpoint used: `GET https://opensky-network.org/api/states/all?lamin&lomin&lamax&lomax`
+Upstream endpoint: `GET https://opensky-network.org/api/states/all?lamin&lomin&lamax&lomax`
 ([official docs](https://openskynetwork.github.io/opensky-api/rest.html)).
 
-## Anonymous vs. authenticated
-Anonymous requests work out of the box but have low rate limits. With a free account you can create an **API client** (Account page) and receive a client ID and secret, which SkyRadar exchanges for a bearer token using the OAuth2 client-credentials flow.
+The browser never calls OpenSky directly (CORS is restricted to opensky-network.org). It calls the Azure Function proxy described in [azure-proxy.md](azure-proxy.md).
 
-## Using your credentials
-Click **⚙ Credentials** in the app and enter the client ID and secret. They are stored in `localStorage` in your browser only; they are never committed or sent anywhere except OpenSky.
+## Credentials
+Create an **API client** on your OpenSky account page to get a client ID and secret. Put them in the Function App settings `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET`. The proxy exchanges them for a bearer token (OAuth2 client-credentials). Without them it uses anonymous access, which has lower rate limits.
 
-## Security caveats
-- GitHub Pages is static, so any secret entered in the browser is readable by that browser's user and scripts on the origin. Use only on devices you trust, and rotate the secret if exposed.
-- Never commit credentials to this repository.
-- If the browser blocks the token request (CORS), the app falls back to anonymous access. For guaranteed authenticated access, put a small proxy (e.g. a Cloudflare Worker) between the app and OpenSky.
+Never commit credentials or paste them in issues/chat; rotate them if exposed.
 
 ## Rate limits
-On HTTP 429 the app backs off exponentially (15 s → 120 s).
+The proxy caches identical queries for 10 s. On HTTP 429 the web app backs off exponentially (15 s → 120 s).

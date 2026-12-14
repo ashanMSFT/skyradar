@@ -1,6 +1,4 @@
-const API = "https://opensky-network.org/api/states/all";
-const TOKEN_URL =
-  "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
+import { API_BASE } from "./config.js";
 
 // Indices of the OpenSky state vector array.
 // https://openskynetwork.github.io/opensky-api/rest.html#response
@@ -27,47 +25,12 @@ export class OpenSkyError extends Error {
   }
 }
 
+/** Talks to the Azure Function proxy; OpenSky itself blocks cross-origin browser calls. */
 export class OpenSkyClient {
-  /** @param {{clientId?: string, clientSecret?: string}} [credentials] optional OAuth2 client credentials */
-  constructor(credentials = {}) {
-    this.credentials = credentials;
-    this.token = null;
-    this.tokenExpiry = 0;
-  }
-
-  async #getToken() {
-    const { clientId, clientSecret } = this.credentials;
-    if (!clientId || !clientSecret) return null;
-    if (this.token && Date.now() < this.tokenExpiry) return this.token;
-    const res = await fetch(TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "client_credentials",
-        client_id: clientId,
-        client_secret: clientSecret,
-      }),
-    });
-    if (!res.ok) throw new OpenSkyError("Authentication failed", res.status);
-    const data = await res.json();
-    this.token = data.access_token;
-    this.tokenExpiry = Date.now() + (data.expires_in - 30) * 1000;
-    return this.token;
-  }
-
   async fetchStates(box) {
-    const url = `${API}?${new URLSearchParams(box)}`;
-    let headers = {};
-    try {
-      const token = await this.#getToken();
-      if (token) headers = { Authorization: `Bearer ${token}` };
-    } catch (e) {
-      // Fall back to anonymous access if the token request fails (e.g. CORS).
-      this.authError = e;
-    }
-    const res = await fetch(url, { headers });
+    const res = await fetch(`${API_BASE}/states?${new URLSearchParams(box)}`);
     if (res.status === 429) throw new OpenSkyError("Rate limit reached – slowing down", 429);
-    if (!res.ok) throw new OpenSkyError(`OpenSky error ${res.status}`, res.status);
+    if (!res.ok) throw new OpenSkyError(`Flight data error ${res.status}`, res.status);
     const data = await res.json();
     return (data.states || []).map(parseState).filter((a) => a.lat != null && a.lon != null);
   }
