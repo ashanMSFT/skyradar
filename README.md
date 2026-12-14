@@ -8,13 +8,13 @@ A radar-style web app that shows aircraft flying above your current GPS location
 - Browser geolocation centres the radar on you (north is up)
 - Radar canvas with range rings, a sweep that completes one rotation every 15 seconds, in step with the data refresh, and heading-aware aircraft icons
 - Adjustable range (25–250 km); data refreshes every 15 s, with back-off when rate limited
-- Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction
+- Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction, plus aircraft type, registration and airline/operator (name, ICAO and IATA codes) when known
 - OpenSky credentials are kept server-side (never in the browser or the repo)
 
 ## How it works
 ```
-Browser ──► /api/states (Azure Static Web Apps managed API) ──► OpenSky Network
-  │                  holds OpenSky client ID/secret, caches 10 s
+Browser ──► /api/states, /api/aircraft/<icao24> (Azure Static Web Apps managed API) ──► OpenSky Network
+  │                  holds OpenSky client ID/secret, caches responses
   └─ static site: index.html, css/, js/
 ```
 OpenSky only allows browser (CORS) requests from its own website, so the browser cannot call it directly. The managed API in `api/` forwards requests and adds your OpenSky credentials. More in [docs/architecture.md](docs/architecture.md).
@@ -25,9 +25,10 @@ OpenSky only allows browser (CORS) requests from its own website, so the browser
 | `index.html`, `css/`, `js/` | Front end (no build step) |
 | `js/geo.js` | Pure geo maths (distance, bearing, bounding box, radar projection) |
 | `js/radar.js` | Canvas rendering, sweep animation, hit-testing |
-| `js/opensky.js` | Client for the `/api/states` endpoint |
+| `js/opensky.js` | Client for the `/api/states` and `/api/aircraft/<icao24>` endpoints |
+| `js/aircraft.js` | Builds the aircraft type / airline rows (airline code from callsign fallback) |
 | `js/config.js` | API base URL (`/api`) |
-| `api/` | Azure Functions (Node.js) proxy for OpenSky |
+| `api/` | Azure Functions (Node.js) proxy for OpenSky (`states`, `aircraft`) |
 | `staticwebapp.config.json` | Static Web Apps config (API runtime, headers) |
 | `tests/` | Unit tests (`node --test`) |
 | `.github/workflows/` | CI and Azure deployment |

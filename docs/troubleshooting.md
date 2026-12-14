@@ -8,6 +8,7 @@
 | "Rate limit reached" | OpenSky throttling. The app backs off automatically; set your OpenSky credentials to raise limits. |
 | Browser console: CORS error mentioning opensky-network.org | The front end is calling OpenSky directly. It must call `/api` (see `js/config.js`). |
 | GitHub deploy fails with an authentication/token error | The `AZURE_STATIC_WEB_APPS_API_TOKEN` secret is missing or stale. Regenerate under Static Web App → Manage deployment token. |
+| Aircraft type / airline rows missing | The aircraft isn't in OpenSky's database or the lookup failed; the basic details still show. Check `/api/aircraft/<icao24>` directly. |
 | `/api/states` returns 404 | API not deployed. Check the workflow log for the API step and that `api_location` is `api`. |
 
 ## Lessons from the original setup
