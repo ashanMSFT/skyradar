@@ -1,19 +1,20 @@
 # SkyRadar
 
-A radar-style web app that shows aircraft flying above your current GPS location, using live data from the [OpenSky Network](https://opensky-network.org). Static HTML/CSS/JS front end plus a small serverless API, hosted on **Azure Static Web Apps** and deployed from this repo with GitHub Actions.
+*Ashan's Personal Air Traffic Radar.* A radar-style web app that shows aircraft flying above your current GPS location, using live data from the [OpenSky Network](https://opensky-network.org). Static HTML/CSS/JS front end plus a small serverless API, hosted on **Azure Static Web Apps** and deployed from this repo with GitHub Actions.
 
 **Live app:** https://thankful-stone-08f61ba10.8.azurestaticapps.net
 
 ## Features
 - Browser geolocation centres the radar on you (north is up)
+- Personalised banner: "Ashan's Personal Air Traffic Radar" (edit `index.html` and `css/styles.css` to rebrand)
 - Radar canvas with range rings, a sweep that completes one rotation every 15 seconds, in step with the data refresh, and heading-aware aircraft icons
 - Adjustable range (25–250 km); data refreshes every 15 s, with back-off when rate limited
-- Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction, plus aircraft type, registration and airline/operator (name, ICAO and IATA codes) when known
+- Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction, plus aircraft model, type code, registration and airline/operator when known (data from hexdb.io with OpenSky as fallback, see [docs/opensky.md](docs/opensky.md))
 - OpenSky credentials are kept server-side (never in the browser or the repo)
 
 ## How it works
 ```
-Browser ──► /api/states, /api/aircraft/<icao24> (Azure Static Web Apps managed API) ──► OpenSky Network
+Browser ──► /api/states, /api/aircraft/<icao24> (Azure Static Web Apps managed API) ──► OpenSky Network (+ hexdb.io for aircraft model)
   │                  holds OpenSky client ID/secret, caches responses
   └─ static site: index.html, css/, js/
 ```
@@ -28,7 +29,7 @@ OpenSky only allows browser (CORS) requests from its own website, so the browser
 | `js/opensky.js` | Client for the `/api/states` and `/api/aircraft/<icao24>` endpoints |
 | `js/aircraft.js` | Builds the aircraft type / airline rows (airline code from callsign fallback) |
 | `js/config.js` | API base URL (`/api`) |
-| `api/` | Azure Functions (Node.js) proxy for OpenSky (`states`, `aircraft`) |
+| `api/` | Azure Functions (Node.js) proxy (`states` from OpenSky, `aircraft` from hexdb.io / OpenSky) |
 | `staticwebapp.config.json` | Static Web Apps config (API runtime, headers) |
 | `tests/` | Unit tests (`node --test`) |
 | `.github/workflows/` | CI and Azure deployment |
@@ -67,6 +68,7 @@ Full walkthrough: [docs/azure-static-web-apps.md](docs/azure-static-web-apps.md)
 ## Limitations
 - Geolocation needs HTTPS (provided by Static Web Apps) and your permission.
 - OpenSky data is community-sourced; coverage and rate limits vary, and anonymous access has the lowest limits.
+- Aircraft model data (hexdb.io) is community-maintained and incomplete.
 - Not for navigation or safety-critical use.
 
 ## License
