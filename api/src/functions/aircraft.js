@@ -17,6 +17,39 @@ const pick = (m) => ({
   owner: m.owner || null,
 });
 
+// hexdb.io: free, keyless aircraft database; primary source for the model name.
+async function fromHexdb(icao24) {
+  try {
+    const res = await fetch(`https://hexdb.io/api/v1/aircraft/${icao24}`);
+    if (!res.ok) return null;
+    const m = await res.json();
+    if (!m || m.status === "404" || (!m.Type && !m.Registration)) return null;
+    return {
+      registration: m.Registration || null,
+      manufacturer: m.Manufacturer || null,
+      model: m.Type || null,
+      typecode: m.ICAOTypeCode || null,
+      operator: m.RegisteredOwners || null,
+      operatorIcao: null,
+      operatorIata: null,
+      owner: m.RegisteredOwners || null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fromOpenSky(icao24) {
+  try {
+    const t = await getToken();
+    const res = await fetch(`${META}/${icao24}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+    if (!res.ok) return null;
+    return pick(await res.json());
+  } catch {
+    return null;
+  }
+}
+
 app.http("aircraft", {
   methods: ["GET"],
   authLevel: "anonymous",
@@ -30,16 +63,12 @@ app.http("aircraft", {
     const hit = cache.get(icao24);
     if (hit && Date.now() < hit.expires) return { status: hit.status, jsonBody: hit.body };
 
-    const t = await getToken();
-    const res = await fetch(`${META}/${icao24}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
-    if (res.status === 404) {
+    let body = await fromHexdb(icao24);
+    if (!body) body = await fromOpenSky(icao24);
+    if (!body) {
       cache.set(icao24, { status: 404, body: { error: "unknown aircraft" }, expires: Date.now() + MISS_MS });
       return { status: 404, jsonBody: { error: "unknown aircraft" } };
     }
-    if (!res.ok) {
-      return { status: res.status === 429 ? 429 : 502, jsonBody: { error: `OpenSky ${res.status}` } };
-    }
-    const body = pick(await res.json());
     if (cache.size > 2000) cache.clear();
     cache.set(icao24, { status: 200, body, expires: Date.now() + HIT_MS });
     return { status: 200, jsonBody: body };
