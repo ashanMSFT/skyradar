@@ -1,6 +1,7 @@
 import { radarPosition } from "./geo.js";
 
 const GREEN = "#39ff7a";
+const SWEEP_MS = 5000; // time for one full rotation of the sweep
 
 export class Radar {
   constructor(canvas) {
@@ -89,7 +90,7 @@ export class Radar {
     ctx.textAlign = "left";
 
     // Rotating sweep
-    const angle = (((performance.now() - this.start) / 4000) % 1) * Math.PI * 2 - Math.PI / 2;
+    const angle = (((performance.now() - this.start) / SWEEP_MS) % 1) * Math.PI * 2 - Math.PI / 2;
     if (ctx.createConicGradient) {
       const g = ctx.createConicGradient(angle - Math.PI / 2.5, c, c);
       g.addColorStop(0, "rgba(57,255,122,0)");
