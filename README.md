@@ -1,8 +1,8 @@
 # SkyRadar
 
-A radar-style web app that shows aircraft flying above your current GPS location, using live data from the [OpenSky Network](https://opensky-network.org). Pure static HTML/CSS/JS – no build step, hosted on GitHub Pages.
+A radar-style web app that shows aircraft flying above your current GPS location, using live data from the [OpenSky Network](https://opensky-network.org). Pure static HTML/CSS/JS – no build step, hosted on Azure Static Web Apps (deployed from GitHub Actions).
 
-**Live demo:** https://ashanMSFT.github.io/skyradar/
+**Live demo:** see the URL on your Static Web App's Overview page (`https://<name>.azurestaticapps.net`).
 
 ## Features
 - Browser geolocation centers the radar on you
@@ -20,18 +20,17 @@ npm test         # unit tests (Node 18+)
 ```
 
 ## Deploy
-1. **Proxy:** follow [docs/azure-proxy.md](docs/azure-proxy.md) (free-tier Azure Function) and set `API_BASE` in `js/config.js`.
-2. **Site:** pushing to `main` runs `.github/workflows/pages.yml`. One-time: **Settings → Pages → Source: GitHub Actions**.
+Follow [docs/azure-static-web-apps.md](docs/azure-static-web-apps.md): create a free Static Web App, add its deployment token as the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret, set your OpenSky credentials as app settings, then push to `main`.
 
 ## Docs
 - [Architecture](docs/architecture.md)
-- [Azure proxy setup](docs/azure-proxy.md)
+- [Azure Static Web Apps setup](docs/azure-static-web-apps.md)
 - [OpenSky API & authentication](docs/opensky.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 
 ## Limitations
-- Geolocation requires HTTPS (GitHub Pages provides it) and your permission.
+- Geolocation requires HTTPS (Static Web Apps provides it) and your permission.
 - Anonymous OpenSky access is rate limited; credentials increase limits. Coverage depends on community receivers.
 - Not for navigation or safety-critical use.
 

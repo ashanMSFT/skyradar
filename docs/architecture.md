@@ -10,12 +10,12 @@ index.html ─ js/main.js (wiring, UI, polling)
 ## Flow
 1. `navigator.geolocation.watchPosition` yields the user's position.
 2. `boundingBox()` converts position + range to the `lamin/lomin/lamax/lomax` query.
-3. `OpenSkyClient.fetchStates()` calls `/api/states/all` and maps state vectors to objects.
+3. `OpenSkyClient.fetchStates()` calls `/api/states` (the proxy, which forwards to OpenSky) and maps state vectors to objects.
 4. `Radar` projects each aircraft with `radarPosition()` (north up, centre = you) and draws it.
 5. Polling every 15 s; HTTP 429 doubles the interval up to 120 s.
 
 ## Why a proxy
-OpenSky blocks cross-origin browser calls (CORS) from anything except its own site, so the app calls a small Azure Function (`api/`) that forwards requests, holds your OpenSky credentials as server-side settings, and caches responses. See [azure-proxy.md](azure-proxy.md).
+OpenSky blocks cross-origin browser calls (CORS) from anything except its own site, so the app calls the Static Web Apps managed API (`api/`, Azure Functions) that forwards requests, holds your OpenSky credentials as server-side settings, and caches responses. See [azure-static-web-apps.md](azure-static-web-apps.md).
 
 ## Design decisions
 - **No build/framework** on the front end: small app, trivial to host and audit.
