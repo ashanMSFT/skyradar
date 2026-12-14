@@ -1,6 +1,7 @@
 import { boundingBox, distanceKm, bearingDeg, cardinal } from "./geo.js";
 import { OpenSkyClient } from "./opensky.js";
 import { Radar } from "./radar.js";
+import { aircraftRows } from "./aircraft.js";
 
 const $ = (id) => document.getElementById(id);
 const BASE_INTERVAL = 15000;
@@ -39,15 +40,24 @@ function showDetails(a) {
     ["Distance", `${d.toFixed(1)} km ${cardinal(b)}`],
     ["Status", a.onGround ? "On ground" : "Airborne"],
   ];
-  const dl = document.createElement("dl");
-  for (const [k, v] of rows) {
-    const dt = document.createElement("dt");
-    const dd = document.createElement("dd");
-    dt.textContent = k;
-    dd.textContent = v; // textContent: API data is never injected as HTML
-    dl.append(dt, dd);
-  }
-  el.replaceChildren(dl);
+  const render = (extra) => {
+    const dl = document.createElement("dl");
+    for (const [k, v] of [...rows, ...extra]) {
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = k;
+      dd.textContent = v; // textContent: API data is never injected as HTML
+      dl.append(dt, dd);
+    }
+    el.replaceChildren(dl);
+  };
+  render(aircraftRows(null, a.callsign));
+  client
+    .fetchAircraft(a.icao24)
+    .then((meta) => {
+      if (radar.selected === a.icao24) render(aircraftRows(meta, a.callsign));
+    })
+    .catch(() => {}); // details are optional; keep the basic panel
 }
 radar.onSelect = showDetails;
 

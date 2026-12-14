@@ -1,29 +1,9 @@
 const { app } = require("@azure/functions");
+const { getToken } = require("../token");
 
 const OPENSKY = "https://opensky-network.org/api/states/all";
-const TOKEN_URL =
-  "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 const CACHE_MS = 10000;
-
-let token = null;
-let tokenExpiry = 0;
 const cache = new Map();
-
-async function getToken() {
-  const { OPENSKY_CLIENT_ID: id, OPENSKY_CLIENT_SECRET: secret } = process.env;
-  if (!id || !secret) return null;
-  if (token && Date.now() < tokenExpiry) return token;
-  const res = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
-  });
-  if (!res.ok) return null; // fall back to anonymous
-  const data = await res.json();
-  token = data.access_token;
-  tokenExpiry = Date.now() + (data.expires_in - 30) * 1000;
-  return token;
-}
 
 app.http("states", {
   methods: ["GET"],

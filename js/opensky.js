@@ -34,4 +34,19 @@ export class OpenSkyClient {
     const data = await res.json();
     return (data.states || []).map(parseState).filter((a) => a.lat != null && a.lon != null);
   }
+
+  /** Aircraft metadata (type, registration, operator), or null if unknown. Cached per session. */
+  async fetchAircraft(icao24) {
+    if (!this.meta) this.meta = new Map();
+    if (this.meta.has(icao24)) return this.meta.get(icao24);
+    const res = await fetch(`${API_BASE}/aircraft/${encodeURIComponent(icao24)}`);
+    if (res.status === 404) {
+      this.meta.set(icao24, null);
+      return null;
+    }
+    if (!res.ok) throw new OpenSkyError(`Aircraft lookup error ${res.status}`, res.status);
+    const data = await res.json();
+    this.meta.set(icao24, data);
+    return data;
+  }
 }
