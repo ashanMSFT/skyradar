@@ -13,14 +13,17 @@ OpenSky only sends CORS headers for its own website, so browsers on `*.github.io
    - `OPENSKY_CLIENT_ID`
    - `OPENSKY_CLIENT_SECRET`
    - `ALLOWED_ORIGIN` = `https://ashanmsft.github.io` (lowercase, no trailing slash)
-3. Open **Azure Cloud Shell** (portal top bar, `>_` icon, Bash) and create a deploy identity limited to the resource group:
+3. Open **Azure Cloud Shell** (Bash) and create a passwordless (OIDC) deploy identity limited to the resource group. Flex Consumption has no publish profile, and OIDC avoids client secrets (which some tenants restrict by policy):
    ```bash
-   az ad sp create-for-rbac --name skyradar-deploy --role contributor \
-     --scopes /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<RESOURCE_GROUP> --json-auth
+   APP_ID=$(az ad app create --display-name skyradar-deploy-oidc --query appId -o tsv)
+   az ad sp create --id $APP_ID
+   SUB=$(az account show --query id -o tsv)
+   az role assignment create --assignee $APP_ID --role Contributor --scope /subscriptions/$SUB/resourceGroups/<RESOURCE_GROUP>
+   az ad app federated-credential create --id $APP_ID --parameters '{"name":"github-main","issuer":"https://token.actions.githubusercontent.com","subject":"repo:<GITHUB_USER>/skyradar:ref:refs/heads/main","audiences":["api://AzureADTokenExchange"]}'
+   echo "client=$APP_ID tenant=$(az account show --query tenantId -o tsv) subscription=$SUB"
    ```
-   (`az account show --query id -o tsv` prints the subscription ID.) Flex Consumption has no publish profile, so deploys use this service principal.
 4. GitHub repo → **Settings → Secrets and variables → Actions**:
-   - secret `AZURE_CREDENTIALS` = the full JSON printed by the command
+   - secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (values from the last line above)
    - variable `AZURE_FUNCTIONAPP_NAME` = your Function App name
 5. Run the **Deploy API** workflow (Actions tab).
 6. Set `API_BASE` in `js/config.js` to `https://<app-name>.azurewebsites.net/api` and push.
@@ -31,5 +34,5 @@ Test: open `https://<app-name>.azurewebsites.net/api/states?lamin=32&lamax=34&lo
 `cd api && npm install && func start` (Azure Functions Core Tools), with settings in `api/local.settings.json` (git-ignored).
 
 ## Notes
-- The service principal secret expires (default 1 year); re-run the command to rotate `AZURE_CREDENTIALS`.
+- The federated credential only trusts workflows on the `main` branch of this repo; no secret exists to rotate.
 - Keep `ALLOWED_ORIGIN` as strict as possible.
