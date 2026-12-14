@@ -24,3 +24,19 @@ export function aircraftRows(meta, callsign) {
   }
   return rows;
 }
+
+/** Departure / arrival rows, e.g. "DFW / KDFW – Dallas Fort Worth International Airport". */
+export function routeRows(route) {
+  if (!route) return [];
+  const fmt = (a) => {
+    if (!a) return null;
+    const codes = [a.iata, a.icao].filter(Boolean).join(" / ");
+    return a.name ? `${codes} – ${a.name}` : codes;
+  };
+  const rows = [];
+  const dep = fmt(route.departure);
+  const arr = fmt(route.arrival);
+  if (dep) rows.push(["Departure", dep]);
+  if (arr) rows.push(["Arrival", arr]);
+  return rows;
+}

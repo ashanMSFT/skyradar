@@ -1,7 +1,7 @@
 import { boundingBox, distanceKm, bearingDeg, cardinal } from "./geo.js";
 import { OpenSkyClient } from "./opensky.js";
 import { Radar } from "./radar.js";
-import { aircraftRows } from "./aircraft.js";
+import { aircraftRows, routeRows } from "./aircraft.js";
 
 const $ = (id) => document.getElementById(id);
 const BASE_INTERVAL = 15000;
@@ -51,13 +51,26 @@ function showDetails(a) {
     }
     el.replaceChildren(dl);
   };
-  render(aircraftRows(null, a.callsign));
+  let meta = null;
+  let route = null;
+  const draw = () => render([...aircraftRows(meta, a.callsign), ...routeRows(route)]);
+  draw();
   client
     .fetchAircraft(a.icao24)
-    .then((meta) => {
-      if (radar.selected === a.icao24) render(aircraftRows(meta, a.callsign));
+    .then((m) => {
+      meta = m;
+      if (radar.selected === a.icao24) draw();
     })
     .catch(() => {}); // details are optional; keep the basic panel
+  if (a.callsign) {
+    client
+      .fetchRoute(a.callsign)
+      .then((r) => {
+        route = r;
+        if (radar.selected === a.icao24) draw();
+      })
+      .catch(() => {});
+  }
 }
 radar.onSelect = showDetails;
 

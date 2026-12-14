@@ -49,4 +49,19 @@ export class OpenSkyClient {
     this.meta.set(icao24, data);
     return data;
   }
+
+  /** {departure, arrival} airports for a callsign, or null if unknown. Cached per session. */
+  async fetchRoute(callsign) {
+    if (!this.routes) this.routes = new Map();
+    if (this.routes.has(callsign)) return this.routes.get(callsign);
+    const res = await fetch(`${API_BASE}/route/${encodeURIComponent(callsign)}`);
+    if (res.status === 404) {
+      this.routes.set(callsign, null);
+      return null;
+    }
+    if (!res.ok) throw new OpenSkyError(`Route lookup error ${res.status}`, res.status);
+    const data = await res.json();
+    this.routes.set(callsign, data);
+    return data;
+  }
 }
