@@ -26,4 +26,4 @@ Create an **API client** on your OpenSky account page to get a client ID and sec
 Never commit credentials or paste them in issues/chat; rotate them if exposed.
 
 ## Rate limits
-The proxy caches identical queries for 10 s. On HTTP 429 the web app backs off exponentially (15 s → 120 s).
+The proxy caches identical queries for 10 s. On HTTP 429 the web app backs off exponentially (30 s → 120 s).

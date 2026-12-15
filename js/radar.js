@@ -2,7 +2,7 @@ import { radarPosition } from "./geo.js";
 
 const GREEN = "#39ff7a";
 const AMBER = "#ffd23f";
-const SWEEP_MS = 15000; // time for one full rotation of the sweep
+const SWEEP_MS = 30000; // time for one full rotation of the sweep
 const FRAME_MS = 33; // the glasses panel runs at 30 Hz; a faster loop only wastes power
 
 /** Display-only radar. Selection is driven from the focusable aircraft list (no pointer on the glasses). */

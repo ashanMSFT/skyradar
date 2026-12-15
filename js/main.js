@@ -4,7 +4,7 @@ import { Radar } from "./radar.js";
 import { aircraftRows, routeRows } from "./aircraft.js";
 
 const $ = (id) => document.getElementById(id);
-const BASE_INTERVAL = 15000;
+const BASE_INTERVAL = 30000;
 const MAX_INTERVAL = 120000;
 const RANGES = [25, 50, 100, 150, 250];
 

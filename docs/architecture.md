@@ -12,7 +12,7 @@ index.html ─ js/main.js (wiring, UI, polling)
 2. `boundingBox()` converts position + range to the `lamin/lomin/lamax/lomax` query.
 3. `OpenSkyClient.fetchStates()` calls `/api/states` (the proxy, which forwards to OpenSky) and maps state vectors to objects.
 4. `Radar` projects each aircraft with `radarPosition()` (north up, centre = you) and draws it. The canvas is display-only; aircraft are selected through a focusable list so directional input (glasses) and keyboards work. See [meta-display-glasses.md](meta-display-glasses.md).
-5. The sweep animation (15 s per rotation) matches the data polling period of 15 s; HTTP 429 doubles the interval up to 120 s.
+5. The sweep animation (30 s per rotation) matches the data polling period of 30 s; HTTP 429 doubles the interval up to 120 s.
 
 ## Aircraft details
 `js/main.js` shows basic details immediately, then calls `/api/aircraft/<icao24>` for type and operator (the API queries hexdb.io, falling back to OpenSky), and re-renders if the same aircraft is still selected. See [opensky.md](opensky.md).

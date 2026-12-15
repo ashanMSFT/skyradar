@@ -4,8 +4,8 @@
 | Setting | Location | Default | Notes |
 | --- | --- | --- | --- |
 | `API_BASE` | `js/config.js` | `/api` | Same-origin managed API; change only for a different backend |
-| `SWEEP_MS` | `js/radar.js` | `15000` | Duration of one radar sweep rotation (matches `BASE_INTERVAL`) |
-| `BASE_INTERVAL` | `js/main.js` | `15000` | Data refresh period (ms). Kept at 15 s to respect OpenSky rate limits |
+| `SWEEP_MS` | `js/radar.js` | `30000` | Duration of one radar sweep rotation (matches `BASE_INTERVAL`) |
+| `BASE_INTERVAL` | `js/main.js` | `30000` | Data refresh period (ms). Kept at 30 s to respect OpenSky rate limits |
 | `MAX_INTERVAL` | `js/main.js` | `120000` | Upper bound of the back-off after HTTP 429 |
 | Range slider | `index.html` | 100 km (25–250) | Radius of the radar |
 
@@ -23,5 +23,5 @@ Without the credentials, the API uses anonymous OpenSky access (lower rate limit
 | --- | --- | --- |
 | `AZURE_STATIC_WEB_APPS_API_TOKEN` | Repository secret | Deployment token for the workflow |
 
-## Why the refresh is 15 s
-OpenSky limits API credits per day (a bounding-box query costs credits based on area), so polling more often than every 15 s is not recommended. The sweep rotation (15 s) is matched to the refresh period.
+## Why the refresh is 30 s
+OpenSky limits API credits per day (a bounding-box query costs credits based on area), so polling more often than every 30 s is not recommended. The sweep rotation (30 s) is matched to the refresh period.
