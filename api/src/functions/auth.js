@@ -1,5 +1,5 @@
 const { app } = require("@azure/functions");
-const { expectedToken, safeEqual } = require("../auth");
+const { issueToken, safeEqual } = require("../auth");
 
 const MAX_FAILS = 5;
 const LOCK_MS = 60 * 1000;
@@ -11,8 +11,7 @@ app.http("auth", {
   authLevel: "anonymous",
   route: "auth",
   handler: async (request) => {
-    const expected = expectedToken();
-    if (!expected) return { status: 503, jsonBody: { error: "APP_PIN is not configured" } };
+    if (!process.env.APP_PIN) return { status: 503, jsonBody: { error: "APP_PIN is not configured" } };
     if (Date.now() < lockedUntil) return { status: 429, jsonBody: { error: "Too many attempts. Wait a minute." } };
 
     let pin = "";
@@ -29,6 +28,6 @@ app.http("auth", {
       return { status: 401, jsonBody: { error: "Wrong PIN" } };
     }
     fails = 0;
-    return { status: 200, jsonBody: { token: expected } };
+    return { status: 200, jsonBody: issueToken() };
   },
 });

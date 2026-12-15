@@ -9,8 +9,8 @@ sequenceDiagram
     participant D as /api/states, /aircraft, /route
     G->>A: POST {pin}
     A->>A: compare with APP_PIN (constant time, 5 fails = 1 min lock)
-    A-->>G: token = HMAC(APP_PIN)
-    G->>G: store token in localStorage
+    A-->>G: token = expiry + HMAC(APP_PIN, expiry)
+    G->>G: store token + expiry in localStorage (30 days)
     G->>D: GET with x-access-token
     D->>D: token valid?
     D-->>G: data (or 401, which returns the user to the PIN screen)
@@ -32,6 +32,10 @@ flowchart LR
 ```
 
 Tips: use **Show** to verify what you typed before **Unlock**; **Del** removes the last character. The device remembers the token afterwards, so you only type the PIN once per device.
+
+## Staying signed in (30 days)
+
+Each device keeps its token for **30 days** (`TOKEN_DAYS` in `api/src/auth.js`), so the glasses ask for the PIN once a month. The server checks the expiry and signature on every request, so an expired token sends the user back to the PIN screen. If the glasses browser clears site data, you will be asked again. Changing `APP_PIN` signs out every device immediately.
 
 ## Set or change the PIN
 
