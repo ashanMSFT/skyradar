@@ -1,4 +1,5 @@
 const { app } = require("@azure/functions");
+const { guard } = require("../auth");
 const { getToken } = require("../token");
 
 const META = "https://opensky-network.org/api/metadata/aircraft/icao";
@@ -55,6 +56,8 @@ app.http("aircraft", {
   authLevel: "anonymous",
   route: "aircraft/{icao24}",
   handler: async (request) => {
+    const denied = guard(request);
+    if (denied) return denied;
     const icao24 = String(request.params.icao24 || "").toLowerCase();
     if (!/^[0-9a-f]{6}$/.test(icao24)) {
       return { status: 400, jsonBody: { error: "invalid icao24" } };

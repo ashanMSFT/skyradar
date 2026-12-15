@@ -1,4 +1,5 @@
 const { app } = require("@azure/functions");
+const { guard } = require("../auth");
 
 const HIT_MS = 6 * 3600 * 1000;
 const MISS_MS = 1800 * 1000;
@@ -27,6 +28,8 @@ app.http("route", {
   authLevel: "anonymous",
   route: "route/{callsign}",
   handler: async (request) => {
+    const denied = guard(request);
+    if (denied) return denied;
     const callsign = String(request.params.callsign || "").toUpperCase();
     if (!/^[A-Z0-9]{2,8}$/.test(callsign)) {
       return { status: 400, jsonBody: { error: "invalid callsign" } };

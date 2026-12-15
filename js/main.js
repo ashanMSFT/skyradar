@@ -1,6 +1,7 @@
 import { boundingBox, distanceKm, bearingDeg, cardinal } from "./geo.js";
 import { OpenSkyClient } from "./opensky.js";
 import { Radar } from "./radar.js";
+import { getToken, login, clearToken } from "./auth.js";
 import { aircraftRows, routeRows } from "./aircraft.js";
 
 const $ = (id) => document.getElementById(id);
@@ -17,12 +18,12 @@ let interval = BASE_INTERVAL;
 let timer = null;
 let lastFetch = 0;
 let watching = false;
-let view = "start";
+let view = "pin";
 let lastOpened = null;
 
 function showView(name) {
   view = name;
-  for (const v of ["start", "radar", "details"]) $(`${v}-view`).hidden = v !== name;
+  for (const v of ["pin", "start", "radar", "details"]) $(`${v}-view`).hidden = v !== name;
   radar.setRunning(name === "radar" && !document.hidden);
 }
 
@@ -248,5 +249,66 @@ $("range").addEventListener("click", () => {
   if (user) refresh();
 });
 
-showView("start");
-$("start").focus();
+/* ---------- PIN screen: on-screen keypad, operable with arrows + Enter ---------- */
+
+let pin = "";
+const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "Unlock"];
+for (const k of keys) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = k;
+  b.dataset.key = k;
+  b.addEventListener("click", () => pressKey(k));
+  $("keypad").append(b);
+}
+
+function drawPin() {
+  $("pin-dots").textContent = pin ? "●".repeat(pin.length) : "\u00a0";
+}
+
+async function pressKey(k) {
+  if (k === "Del") pin = pin.slice(0, -1);
+  else if (k === "Unlock") return submitPin();
+  else if (pin.length < 12) pin += k;
+  drawPin();
+}
+
+async function submitPin() {
+  if (!pin) return;
+  $("pin-msg").textContent = "Checking…";
+  try {
+    await login(pin);
+    pin = "";
+    drawPin();
+    showStart("Show aircraft flying above you.", "Start radar");
+  } catch (e) {
+    pin = "";
+    drawPin();
+    $("pin-msg").textContent = e.message;
+    $("keypad").querySelector("button").focus();
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (view !== "pin" || e.target.tagName === "BUTTON" && e.key === "Enter") return;
+  if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+  else if (e.key === "Backspace") pressKey("Del");
+});
+
+function lockApp(msg = "Enter your PIN") {
+  clearToken();
+  clearTimeout(timer);
+  pin = "";
+  drawPin();
+  $("pin-msg").textContent = msg;
+  showView("pin");
+  $("keypad").querySelector("button").focus();
+}
+client.onUnauthorized = () => lockApp("Session expired. Enter your PIN");
+
+if (getToken()) {
+  showView("start");
+  $("start").focus();
+} else {
+  lockApp();
+}

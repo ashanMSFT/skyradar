@@ -44,3 +44,9 @@ canvas { display: block; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; }
 dt { color: #9fd0ac; font-size: 15px; align-self: center; }
 dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--green); overflow-wrap: anywhere; }
+
+/* PIN keypad */
+#pin-msg { font-size: 18px; margin: 0 16px; }
+#pin-dots { font-size: 28px; letter-spacing: 8px; min-height: 36px; color: var(--green); }
+#keypad { display: grid; grid-template-columns: repeat(3, 120px); gap: 8px; justify-content: center; }
+#keypad button { min-height: 56px; padding: 0; }

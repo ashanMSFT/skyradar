@@ -1,4 +1,5 @@
 const { app } = require("@azure/functions");
+const { guard } = require("../auth");
 const { getToken } = require("../token");
 
 const OPENSKY = "https://opensky-network.org/api/states/all";
@@ -10,6 +11,8 @@ app.http("states", {
   authLevel: "anonymous",
   route: "states",
   handler: async (request) => {
+    const denied = guard(request);
+    if (denied) return denied;
     const box = {};
     for (const k of ["lamin", "lamax", "lomin", "lomax"]) {
       const v = Number(request.query.get(k));

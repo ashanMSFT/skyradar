@@ -1,4 +1,5 @@
 import { API_BASE } from "./config.js";
+import { apiFetch } from "./auth.js";
 
 // Indices of the OpenSky state vector array.
 // https://openskynetwork.github.io/opensky-api/rest.html#response
@@ -27,8 +28,13 @@ export class OpenSkyError extends Error {
 
 /** Talks to the Azure Function proxy; OpenSky itself blocks cross-origin browser calls. */
 export class OpenSkyClient {
+  /** Set by the app; called when the PIN token is rejected. */
+  onUnauthorized = null;
+
+  get = (url) => apiFetch(url, this.onUnauthorized);
+
   async fetchStates(box) {
-    const res = await fetch(`${API_BASE}/states?${new URLSearchParams(box)}`);
+    const res = await this.get(`${API_BASE}/states?${new URLSearchParams(box)}`);
     if (res.status === 429) throw new OpenSkyError("Rate limit reached – slowing down", 429);
     if (!res.ok) throw new OpenSkyError(`Flight data error ${res.status}`, res.status);
     const data = await res.json();
@@ -39,7 +45,7 @@ export class OpenSkyClient {
   async fetchAircraft(icao24) {
     if (!this.meta) this.meta = new Map();
     if (this.meta.has(icao24)) return this.meta.get(icao24);
-    const res = await fetch(`${API_BASE}/aircraft/${encodeURIComponent(icao24)}`);
+    const res = await this.get(`${API_BASE}/aircraft/${encodeURIComponent(icao24)}`);
     if (res.status === 404) {
       this.meta.set(icao24, null);
       return null;
@@ -54,7 +60,7 @@ export class OpenSkyClient {
   async fetchRoute(callsign) {
     if (!this.routes) this.routes = new Map();
     if (this.routes.has(callsign)) return this.routes.get(callsign);
-    const res = await fetch(`${API_BASE}/route/${encodeURIComponent(callsign)}`);
+    const res = await this.get(`${API_BASE}/route/${encodeURIComponent(callsign)}`);
     if (res.status === 404) {
       this.routes.set(callsign, null);
       return null;

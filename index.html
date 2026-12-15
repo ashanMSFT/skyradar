@@ -15,7 +15,13 @@
         <p class="tagline">Ashan's Personal Air Traffic Radar</p>
       </header>
 
-      <section id="start-view" class="view">
+      <section id="pin-view" class="view">
+        <p id="pin-msg">Enter your PIN</p>
+        <div id="pin-dots" aria-live="polite">&nbsp;</div>
+        <div id="keypad" role="group" aria-label="PIN keypad"></div>
+      </section>
+
+      <section id="start-view" class="view" hidden>
         <p id="start-msg">Show aircraft flying above you.</p>
         <button id="start" type="button" autofocus>Start radar</button>
         <p class="credit">Data: OpenSky Network, hexdb.io. Not for navigation.</p>
