@@ -1,24 +1,46 @@
-:root { color-scheme: dark; --green: #39ff7a; --bg: #020b05; }
+:root { color-scheme: dark; --green: #39ff7a; --amber: #ffd23f; --surface: #0a1a10; --line: #1d5a33; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: #cfe9d6; font: 15px/1.4 system-ui, sans-serif; }
-header { padding: 18px 20px; text-align: center; border-bottom: 1px solid #1d5a33; background: linear-gradient(180deg, #0a2a14, #04140a); box-shadow: 0 2px 16px rgba(57, 255, 122, 0.15); }
-h1 { margin: 0; color: var(--green); letter-spacing: 4px; font-size: 1.6rem; text-shadow: 0 0 10px rgba(57, 255, 122, 0.6); }
-.tagline { margin: 4px 0 0; color: #9fd0ac; letter-spacing: 2px; font-size: 0.95rem; text-transform: uppercase; }
-main { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; justify-content: center; }
-#radar-wrap { flex: 1 1 360px; max-width: 720px; text-align: center; }
-canvas { max-width: 100%; cursor: crosshair; }
-aside { flex: 0 1 300px; display: flex; flex-direction: column; gap: 16px; }
-.panel { border: 1px solid #12351f; border-radius: 8px; padding: 14px; background: #04140a; }
-.panel p { margin: 6px 0; }
-input[type="range"] { width: 100%; }
-#status.error { color: #ff6b6b; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
-dt { color: #7fa88a; }
-dd { margin: 0; font-family: monospace; color: var(--green); }
-button { background: #0b2a16; color: var(--green); border: 1px solid #1d5a33; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-dialog { background: #04140a; color: inherit; border: 1px solid #1d5a33; border-radius: 8px; max-width: 380px; }
-dialog label { display: block; margin: 10px 0; }
-dialog input { width: 100%; padding: 6px; background: #020b05; color: inherit; border: 1px solid #1d5a33; }
-menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; }
-footer { text-align: center; padding: 16px; font-size: 12px; color: #7fa88a; }
-a { color: var(--green); }
+html, body { height: 100%; margin: 0; }
+/* Black is transparent on the additive display, so surfaces use dark green, never #000. */
+body { background: #000; color: #e6f5ea; font: 16px/1.3 system-ui, sans-serif; overflow: hidden; }
+#app { height: 100%; display: flex; flex-direction: column; padding: 8px; gap: 6px; }
+[hidden] { display: none !important; }
+
+header { text-align: center; flex: none; }
+h1 { margin: 0; color: var(--green); letter-spacing: 3px; font-size: 22px; }
+.tagline { margin: 0; color: #9fd0ac; letter-spacing: 1px; font-size: 14px; text-transform: uppercase; }
+
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#start-view { align-items: center; justify-content: center; text-align: center; }
+#start-msg { font-size: 18px; margin: 0 16px; }
+.credit { margin: 8px 0 0; font-size: 14px; color: #9fd0ac; }
+
+button, #list button {
+  font: inherit; font-size: 18px; font-weight: 600; color: var(--green); background: var(--surface);
+  border: 2px solid var(--line); border-radius: 12px; padding: 0 16px; min-height: 56px; cursor: pointer;
+}
+/* Directional navigation needs an unmistakable focus indicator. */
+button:focus-visible, button:focus, #details:focus {
+  outline: 4px solid var(--amber); outline-offset: 2px; background: #12301c; color: #fff;
+}
+
+.top { flex: none; display: flex; gap: 10px; align-items: center; }
+#radar-wrap { flex: none; width: 290px; height: 290px; }
+canvas { display: block; }
+.side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.stat { margin: 0; font-size: 20px; }
+.stat strong { color: var(--green); font-size: 30px; }
+.stat.small { font-size: 14px; color: #9fd0ac; }
+#status.error { color: #ff8a8a; }
+
+#list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+#list li { flex: none; }
+#list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; min-height: 60px; }
+#list .cs { font-size: 20px; }
+#list .meta { font-size: 14px; font-weight: 400; color: #cfe9d6; white-space: nowrap; }
+#list .empty { color: #9fd0ac; font-size: 16px; padding: 8px; }
+
+#details { flex: 1; min-height: 0; overflow-y: auto; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 14px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; }
+dt { color: #9fd0ac; font-size: 15px; align-self: center; }
+dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--green); overflow-wrap: anywhere; }

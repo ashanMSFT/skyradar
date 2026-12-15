@@ -1,8 +1,11 @@
 import { radarPosition } from "./geo.js";
 
 const GREEN = "#39ff7a";
+const AMBER = "#ffd23f";
 const SWEEP_MS = 15000; // time for one full rotation of the sweep
+const FRAME_MS = 33; // the glasses panel runs at 30 Hz; a faster loop only wastes power
 
+/** Display-only radar. Selection is driven from the focusable aircraft list (no pointer on the glasses). */
 export class Radar {
   constructor(canvas) {
     this.canvas = canvas;
@@ -11,13 +14,11 @@ export class Radar {
     this.user = null;
     this.rangeKm = 100;
     this.selected = null;
-    this.blips = [];
-    this.onSelect = () => {};
+    this.running = false;
+    this.last = 0;
     this.start = performance.now();
-    canvas.addEventListener("click", (e) => this.#click(e));
     new ResizeObserver(() => this.#resize()).observe(canvas.parentElement);
     this.#resize();
-    requestAnimationFrame(() => this.#frame());
   }
 
   setData(user, aircraft) {
@@ -25,8 +26,20 @@ export class Radar {
     this.aircraft = aircraft;
   }
 
+  select(icao24) {
+    this.selected = icao24;
+  }
+
+  /** Animate only while the radar is on screen. */
+  setRunning(on) {
+    if (on === this.running) return;
+    this.running = on;
+    if (on) requestAnimationFrame((t) => this.#frame(t));
+  }
+
   #resize() {
-    const size = Math.max(200, Math.min(this.canvas.parentElement.clientWidth, 720));
+    const box = this.canvas.parentElement;
+    const size = Math.max(120, Math.min(box.clientWidth, box.clientHeight) || 290);
     const dpr = window.devicePixelRatio || 1;
     this.canvas.style.width = this.canvas.style.height = `${size}px`;
     this.canvas.width = this.canvas.height = size * dpr;
@@ -34,47 +47,37 @@ export class Radar {
     this.dpr = dpr;
   }
 
-  #click(e) {
-    const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    let best = null;
-    let bestD = 18;
-    for (const b of this.blips) {
-      const d = Math.hypot(b.x - x, b.y - y);
-      if (d < bestD) [best, bestD] = [b.aircraft, d];
+  #frame(t) {
+    if (!this.running) return;
+    if (t - this.last >= FRAME_MS) {
+      this.last = t;
+      this.#draw();
     }
-    this.selected = best ? best.icao24 : null;
-    this.onSelect(best);
-  }
-
-  #frame() {
-    this.#draw();
-    requestAnimationFrame(() => this.#frame());
+    requestAnimationFrame((n) => this.#frame(n));
   }
 
   #draw() {
     const { ctx, size, dpr } = this;
     const c = size / 2;
-    const R = c - 24;
+    const R = c - 18;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = "#031508";
+    ctx.fillStyle = "#04140a";
     ctx.beginPath();
     ctx.arc(c, c, R, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(57,255,122,0.35)";
-    ctx.fillStyle = "rgba(57,255,122,0.7)";
-    ctx.font = "11px monospace";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(57,255,122,0.45)";
+    ctx.fillStyle = "rgba(57,255,122,0.85)";
+    ctx.font = "12px monospace";
+    ctx.lineWidth = 1.5;
     for (let i = 1; i <= 4; i++) {
       ctx.beginPath();
       ctx.arc(c, c, (R * i) / 4, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillText(`${Math.round((this.rangeKm * i) / 4)} km`, c + 4, c - (R * i) / 4 + 12);
     }
+    ctx.fillText(`${this.rangeKm} km`, c + 4, c - R + 14);
     ctx.beginPath();
     ctx.moveTo(c - R, c);
     ctx.lineTo(c + R, c);
@@ -83,18 +86,17 @@ export class Radar {
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.fillStyle = GREEN;
-    ctx.fillText("N", c, c - R - 8);
-    ctx.fillText("S", c, c + R + 16);
-    ctx.fillText("E", c + R + 12, c + 4);
-    ctx.fillText("W", c - R - 12, c + 4);
+    ctx.fillText("N", c, 12);
+    ctx.fillText("S", c, size - 3);
+    ctx.fillText("E", size - 7, c + 4);
+    ctx.fillText("W", 7, c + 4);
     ctx.textAlign = "left";
 
-    // Rotating sweep
     const angle = (((performance.now() - this.start) / SWEEP_MS) % 1) * Math.PI * 2 - Math.PI / 2;
     if (ctx.createConicGradient) {
       const g = ctx.createConicGradient(angle - Math.PI / 2.5, c, c);
       g.addColorStop(0, "rgba(57,255,122,0)");
-      g.addColorStop(0.2, "rgba(57,255,122,0.28)");
+      g.addColorStop(0.2, "rgba(57,255,122,0.3)");
       g.addColorStop(0.2001, "rgba(57,255,122,0)");
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -102,6 +104,7 @@ export class Radar {
       ctx.fill();
     }
     ctx.strokeStyle = GREEN;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(c, c);
     ctx.lineTo(c + R * Math.cos(angle), c + R * Math.sin(angle));
@@ -109,22 +112,29 @@ export class Radar {
 
     ctx.fillStyle = "#fff";
     ctx.beginPath();
-    ctx.arc(c, c, 3, 0, Math.PI * 2);
+    ctx.arc(c, c, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    this.blips = [];
     if (!this.user) return;
     for (const a of this.aircraft) {
       const p = radarPosition(this.user.lat, this.user.lon, a.lat, a.lon, this.rangeKm);
       if (p.r > 1) continue;
       const x = c + p.x * R;
       const y = c + p.y * R;
-      this.blips.push({ x, y, aircraft: a });
       const sel = a.icao24 === this.selected;
+      const s = sel ? 1.6 : 1.1;
       ctx.save();
       ctx.translate(x, y);
+      if (sel) {
+        ctx.strokeStyle = AMBER;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.rotate(((a.track || 0) * Math.PI) / 180);
-      ctx.fillStyle = a.onGround ? "#888" : sel ? "#ffd23f" : GREEN;
+      ctx.scale(s, s);
+      ctx.fillStyle = a.onGround ? "#888" : sel ? AMBER : GREEN;
       ctx.beginPath();
       ctx.moveTo(0, -7);
       ctx.lineTo(4.5, 6);
@@ -133,9 +143,10 @@ export class Radar {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      if (sel || this.aircraft.length < 25) {
-        ctx.fillStyle = sel ? "#ffd23f" : "rgba(57,255,122,0.85)";
-        ctx.fillText(a.callsign || a.icao24, x + 9, y + 3);
+      if (sel) {
+        ctx.fillStyle = AMBER;
+        ctx.font = "bold 13px monospace";
+        ctx.fillText(a.callsign || a.icao24, Math.min(x + 16, size - 70), y + 4);
       }
     }
   }

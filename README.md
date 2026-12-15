@@ -9,7 +9,8 @@
 - Personalised banner: "Ashan's Personal Air Traffic Radar" (edit `index.html` and `css/styles.css` to rebrand)
 - Radar canvas with range rings, a sweep that completes one rotation every 15 seconds, in step with the data refresh, and heading-aware aircraft icons
 - Adjustable range (25–250 km); data refreshes every 15 s, with back-off when rate limited
-- Click an aircraft for callsign, altitude, speed, heading, vertical rate, distance and direction, plus aircraft model, type code, registration and airline/operator when known (data from hexdb.io with OpenSky as fallback, see [docs/opensky.md](docs/opensky.md))
+- Optimised for **Meta Ray-Ban Display glasses** (600x600, touchpad/Neural Band navigation) and also works in any browser: see [docs/meta-display-glasses.md](docs/meta-display-glasses.md)
+- Select an aircraft from the focusable list (Tab/arrow keys, or the glasses' touchpad/band) for callsign, altitude, speed, heading, vertical rate, distance and direction, plus aircraft model, type code, registration, airline/operator and departure/arrival airports when known (data from hexdb.io with OpenSky as fallback, see [docs/opensky.md](docs/opensky.md))
 - OpenSky credentials are kept server-side (never in the browser or the repo)
 
 ## How it works
@@ -25,7 +26,7 @@ OpenSky only allows browser (CORS) requests from its own website, so the browser
 | --- | --- |
 | `index.html`, `css/`, `js/` | Front end (no build step) |
 | `js/geo.js` | Pure geo maths (distance, bearing, bounding box, radar projection) |
-| `js/radar.js` | Canvas rendering, sweep animation, hit-testing |
+| `js/radar.js` | Display-only canvas rendering and sweep animation (30 fps, only while visible) |
 | `js/opensky.js` | Client for the `/api/states` and `/api/aircraft/<icao24>` endpoints |
 | `js/aircraft.js` | Builds the aircraft type / airline rows (airline code from callsign fallback) |
 | `js/config.js` | API base URL (`/api`) |
@@ -61,6 +62,7 @@ Full walkthrough: [docs/azure-static-web-apps.md](docs/azure-static-web-apps.md)
 - [Architecture](docs/architecture.md)
 - [Azure Static Web Apps setup](docs/azure-static-web-apps.md)
 - [OpenSky API & credentials](docs/opensky.md)
+- [Meta Ray-Ban Display glasses](docs/meta-display-glasses.md)
 - [Configuration reference](docs/configuration.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

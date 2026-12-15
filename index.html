@@ -2,36 +2,41 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Live radar of aircraft above your current location, powered by the OpenSky Network." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Ashan's personal air traffic radar: live aircraft above your location, built for browsers and Meta Ray-Ban Display glasses." />
+    <meta name="mrbd-web-app-capable" content="yes" />
     <title>SkyRadar – Ashan's Personal Air Traffic Radar</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
-    <header>
-      <div class="banner">
+    <div id="app">
+      <header>
         <h1>✈ SkyRadar</h1>
         <p class="tagline">Ashan's Personal Air Traffic Radar</p>
-      </div>
-    </header>
-    <main>
-      <section id="radar-wrap" hidden>
-        <canvas id="radar" aria-label="Radar display of nearby aircraft"></canvas>
+      </header>
+
+      <section id="start-view" class="view">
+        <p id="start-msg">Show aircraft flying above you.</p>
+        <button id="start" type="button" autofocus>Start radar</button>
+        <p class="credit">Data: OpenSky Network, hexdb.io. Not for navigation.</p>
       </section>
-      <aside>
-        <div class="panel">
-          <label for="range">Range: <strong id="range-label">100 km</strong></label>
-          <input id="range" type="range" min="25" max="250" step="25" value="100" />
-          <p>Aircraft in range: <strong id="count">0</strong></p>
-          <p>Your location: <span id="location">—</span></p>
-          <p id="status" role="status">Starting…</p>
+
+      <section id="radar-view" class="view" hidden>
+        <div class="top">
+          <div id="radar-wrap"><canvas id="radar" aria-hidden="true"></canvas></div>
+          <div class="side">
+            <button id="range" type="button">Range 100 km</button>
+            <p class="stat"><strong id="count">0</strong> aircraft</p>
+            <p id="status" class="stat small" role="status">Starting…</p>
+          </div>
         </div>
-        <div class="panel" id="details"><p>Click an aircraft on the radar.</p></div>
-      </aside>
-    </main>
-    <footer>
-      Built by <a href="https://github.com/ashanMSFT">Ashan</a> · Data: <a href="https://opensky-network.org">The OpenSky Network</a>. Not for navigation or safety use.
-    </footer>
+        <ul id="list" aria-label="Aircraft nearby"></ul>
+      </section>
+
+      <section id="details-view" class="view" hidden>
+        <div id="details" tabindex="0" aria-live="polite"></div>
+      </section>
+    </div>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>

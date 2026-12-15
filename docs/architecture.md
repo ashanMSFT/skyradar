@@ -8,10 +8,10 @@ index.html ─ js/main.js (wiring, UI, polling)
 ```
 
 ## Flow
-1. `navigator.geolocation.watchPosition` yields the user's position.
+1. The user selects **Start radar** (an explicit action, required for reliable location on the glasses); `getCurrentPosition` then `watchPosition` yield the user's position.
 2. `boundingBox()` converts position + range to the `lamin/lomin/lamax/lomax` query.
 3. `OpenSkyClient.fetchStates()` calls `/api/states` (the proxy, which forwards to OpenSky) and maps state vectors to objects.
-4. `Radar` projects each aircraft with `radarPosition()` (north up, centre = you) and draws it.
+4. `Radar` projects each aircraft with `radarPosition()` (north up, centre = you) and draws it. The canvas is display-only; aircraft are selected through a focusable list so directional input (glasses) and keyboards work. See [meta-display-glasses.md](meta-display-glasses.md).
 5. The sweep animation (15 s per rotation) matches the data polling period of 15 s; HTTP 429 doubles the interval up to 120 s.
 
 ## Aircraft details

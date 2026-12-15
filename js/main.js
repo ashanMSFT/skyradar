@@ -6,13 +6,25 @@ import { aircraftRows, routeRows } from "./aircraft.js";
 const $ = (id) => document.getElementById(id);
 const BASE_INTERVAL = 15000;
 const MAX_INTERVAL = 120000;
+const RANGES = [25, 50, 100, 150, 250];
 
-$("radar-wrap").hidden = false;
 const radar = new Radar($("radar"));
-let user = null;
 const client = new OpenSkyClient();
+radar.rangeKm = 100;
+let user = null;
+let aircraft = [];
 let interval = BASE_INTERVAL;
 let timer = null;
+let lastFetch = 0;
+let watching = false;
+let view = "start";
+let lastOpened = null;
+
+function showView(name) {
+  view = name;
+  for (const v of ["start", "radar", "details"]) $(`${v}-view`).hidden = v !== name;
+  radar.setRunning(name === "radar" && !document.hidden);
+}
 
 function setStatus(msg, isError = false) {
   const el = $("status");
@@ -20,12 +32,74 @@ function setStatus(msg, isError = false) {
   el.classList.toggle("error", isError);
 }
 
-function showDetails(a) {
-  const el = $("details");
-  if (!a || !user) {
-    el.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Click an aircraft on the radar." }));
+function showStart(msg, label) {
+  $("start-msg").textContent = msg;
+  $("start").textContent = label;
+  showView("start");
+  $("start").focus();
+}
+
+/* ---------- aircraft list (the focusable alternative to clicking blips) ---------- */
+
+function inRange() {
+  if (!user) return [];
+  return aircraft
+    .map((a) => ({ a, d: distanceKm(user.lat, user.lon, a.lat, a.lon) }))
+    .filter((x) => x.d <= radar.rangeKm)
+    .sort((x, y) => x.d - y.d);
+}
+
+function renderList() {
+  const list = $("list");
+  const focusedId = list.contains(document.activeElement) ? document.activeElement.dataset.icao : null;
+  const items = inRange();
+  $("count").textContent = items.length;
+
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "No aircraft in range. Try a bigger range.";
+    list.replaceChildren(li);
+    radar.select(null);
     return;
   }
+  const frag = document.createDocumentFragment();
+  for (const { a, d } of items) {
+    const b = bearingDeg(user.lat, user.lon, a.lat, a.lon);
+    const alt = a.geoAlt ?? a.baroAlt;
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.icao = a.icao24;
+    const cs = document.createElement("span");
+    cs.className = "cs";
+    cs.textContent = a.callsign || a.icao24;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = `${alt != null ? `${Math.round(alt * 3.281).toLocaleString()} ft · ` : ""}${d.toFixed(0)} km ${cardinal(b)}`;
+    btn.append(cs, meta);
+    li.append(btn);
+    frag.append(li);
+  }
+  list.replaceChildren(frag);
+  const keep = focusedId && list.querySelector(`button[data-icao="${focusedId}"]`);
+  if (keep) keep.focus({ preventScroll: true });
+  if (!items.some((x) => x.a.icao24 === radar.selected)) radar.select(null);
+}
+
+$("list").addEventListener("focusin", (e) => {
+  const id = e.target.dataset?.icao;
+  if (id) radar.select(id);
+});
+$("list").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-icao]");
+  const a = btn && aircraft.find((x) => x.icao24 === btn.dataset.icao);
+  if (a) openDetails(a);
+});
+
+/* ---------- details screen ---------- */
+
+function renderDetails(a) {
   const d = distanceKm(user.lat, user.lon, a.lat, a.lon);
   const b = bearingDeg(user.lat, user.lon, a.lat, a.lon);
   const alt = a.geoAlt ?? a.baroAlt;
@@ -40,26 +114,26 @@ function showDetails(a) {
     ["Distance", `${d.toFixed(1)} km ${cardinal(b)}`],
     ["Status", a.onGround ? "On ground" : "Airborne"],
   ];
-  const render = (extra) => {
+  let meta = null;
+  let route = null;
+  const draw = () => {
     const dl = document.createElement("dl");
-    for (const [k, v] of [...rows, ...extra]) {
+    for (const [k, v] of [...rows, ...aircraftRows(meta, a.callsign), ...routeRows(route)]) {
       const dt = document.createElement("dt");
       const dd = document.createElement("dd");
       dt.textContent = k;
       dd.textContent = v; // textContent: API data is never injected as HTML
       dl.append(dt, dd);
     }
-    el.replaceChildren(dl);
+    $("details").replaceChildren(dl);
   };
-  let meta = null;
-  let route = null;
-  const draw = () => render([...aircraftRows(meta, a.callsign), ...routeRows(route)]);
   draw();
+  const stillOpen = () => view === "details" && lastOpened === a.icao24;
   client
     .fetchAircraft(a.icao24)
     .then((m) => {
       meta = m;
-      if (radar.selected === a.icao24) draw();
+      if (stillOpen()) draw();
     })
     .catch(() => {}); // details are optional; keep the basic panel
   if (a.callsign) {
@@ -67,25 +141,44 @@ function showDetails(a) {
       .fetchRoute(a.callsign)
       .then((r) => {
         route = r;
-        if (radar.selected === a.icao24) draw();
+        if (stillOpen()) draw();
       })
       .catch(() => {});
   }
 }
-radar.onSelect = showDetails;
+
+function openDetails(a) {
+  lastOpened = a.icao24;
+  history.pushState({ icao24: a.icao24 }, "");
+  showView("details");
+  renderDetails(a);
+  $("details").scrollTop = 0;
+  $("details").focus();
+}
+
+// The glasses' Back gesture steps browser history, so no in-app Back button is needed.
+window.addEventListener("popstate", () => {
+  showView("radar");
+  const btn = lastOpened && $("list").querySelector(`button[data-icao="${lastOpened}"]`);
+  (btn || $("range")).focus();
+  if (Date.now() - lastFetch > BASE_INTERVAL) refresh();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && view === "details") history.back(); // desktop convenience
+});
+
+/* ---------- data polling ---------- */
 
 async function refresh() {
   clearTimeout(timer);
-  if (!user) return;
+  if (!user || document.hidden) return;
   try {
-    const list = await client.fetchStates(boundingBox(user.lat, user.lon, radar.rangeKm));
-    radar.setData(user, list);
+    aircraft = await client.fetchStates(boundingBox(user.lat, user.lon, radar.rangeKm));
+    lastFetch = Date.now();
+    radar.setData(user, aircraft);
     interval = BASE_INTERVAL;
-    const inRange = list.filter(
-      (a) => distanceKm(user.lat, user.lon, a.lat, a.lon) <= radar.rangeKm,
-    ).length;
-    $("count").textContent = inRange;
-    setStatus(`Updated ${new Date().toLocaleTimeString()}`);
+    renderList();
+    setStatus(`Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`);
   } catch (e) {
     if (e.status === 429) interval = Math.min(interval * 2, MAX_INTERVAL);
     setStatus(e.message || "Could not load flight data", true);
@@ -93,26 +186,67 @@ async function refresh() {
   timer = setTimeout(refresh, interval);
 }
 
-function locate() {
-  if (!navigator.geolocation) return setStatus("Geolocation is not supported", true);
-  setStatus("Getting your location…");
-  navigator.geolocation.watchPosition(
-    (pos) => {
-      const first = !user;
-      user = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      radar.setData(user, radar.aircraft);
-      $("location").textContent = `${user.lat.toFixed(3)}, ${user.lon.toFixed(3)}`;
-      if (first) refresh();
-    },
-    (err) => setStatus(`Location error: ${err.message}`, true),
-    { enableHighAccuracy: false, maximumAge: 60000 },
+document.addEventListener("visibilitychange", () => {
+  radar.setRunning(view === "radar" && !document.hidden);
+  if (document.hidden) clearTimeout(timer);
+  else if (user) refresh();
+});
+
+/* ---------- location ---------- */
+
+function onFix(pos) {
+  const first = !user;
+  user = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+  radar.setData(user, aircraft);
+  if (first) {
+    showView("radar");
+    $("range").focus();
+    setStatus("Loading aircraft…");
+    refresh();
+  }
+}
+
+function onGeoError(err) {
+  if (user) return; // keep using the last known position
+  const denied = err.code === 1;
+  showStart(
+    denied
+      ? "Location is blocked. Allow location for this app, then try again."
+      : "Could not get your location. Check the phone's GPS and try again.",
+    "Try again",
   );
 }
 
-$("range").addEventListener("input", (e) => {
-  radar.rangeKm = Number(e.target.value);
-  $("range-label").textContent = `${radar.rangeKm} km`;
-});
-$("range").addEventListener("change", refresh);
+function startLocating() {
+  if (!navigator.geolocation) return showStart("Geolocation is not supported on this device.", "Try again");
+  $("start").disabled = true;
+  $("start-msg").textContent = "Getting your location…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      $("start").disabled = false;
+      onFix(pos);
+      if (!watching) {
+        watching = true;
+        navigator.geolocation.watchPosition(onFix, () => {}, { enableHighAccuracy: false, maximumAge: 60000, timeout: 60000 });
+      }
+    },
+    (err) => {
+      $("start").disabled = false;
+      onGeoError(err);
+    },
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 },
+  );
+}
 
-locate();
+// Location is requested from an explicit action, as recommended for the glasses.
+$("start").addEventListener("click", startLocating);
+
+$("range").addEventListener("click", () => {
+  const next = RANGES[(RANGES.indexOf(radar.rangeKm) + 1) % RANGES.length];
+  radar.rangeKm = next;
+  $("range").textContent = `Range ${next} km`;
+  if (user) refresh();
+});
+
+showView("start");
+$("start").focus();
