@@ -1,29 +1,63 @@
-# OpenSky API and authentication
+# OpenSky and other data sources
 
-Upstream endpoint: `GET https://opensky-network.org/api/states/all?lamin&lomin&lamax&lomax`
-([official docs](https://openskynetwork.github.io/opensky-api/rest.html)).
+## Where each piece of data comes from
 
-The browser never calls OpenSky directly (CORS is restricted to opensky-network.org). It calls the managed API described in [azure-static-web-apps.md](azure-static-web-apps.md).
+```mermaid
+flowchart LR
+    subgraph OpenSky
+        S[states/all<br/>position, altitude, speed,<br/>heading, callsign]
+        M[metadata/aircraft<br/>fallback only]
+    end
+    subgraph hexdb["hexdb.io (free, no key)"]
+        H1[aircraft: model, type code,<br/>registration, owner]
+        H2[route: airports for a callsign]
+        H3[airport: IATA code + name]
+    end
+    S --> Radar[Radar + list + basic details]
+    H1 --> Details
+    M -.-> Details[Details screen]
+    H2 --> Details
+    H3 --> Details
+    CS[Callsign] -->|first 3 letters| AL[Airline code]
+    AL --> Details
+```
+
+| Detail on screen | Source |
+| --- | --- |
+| Position, altitude, speed, heading, vertical rate, callsign, country | OpenSky `states/all` |
+| Aircraft (manufacturer + model), type code, registration | hexdb.io, fallback OpenSky metadata |
+| Airline / operator | hexdb.io owner (or OpenSky operator); airline code derived from the callsign |
+| Departure, arrival (or full route) | hexdb.io route + airport |
+
+Upstream OpenSky endpoint: `GET https://opensky-network.org/api/states/all?lamin&lomin&lamax&lomax` ([official docs](https://openskynetwork.github.io/opensky-api/rest.html)).
+
+The browser never calls these directly. OpenSky's CORS policy only allows `https://opensky-network.org`, so the app calls the managed API ([azure-static-web-apps.md](azure-static-web-apps.md), [api-reference.md](api-reference.md)).
 
 ## Aircraft type and airline
-When you select an aircraft, the app calls `GET /api/aircraft/<icao24>`, which looks the aircraft up and returns manufacturer, model, ICAO type code, registration and operator/owner. Sources, in order:
+Sources, in order: hexdb.io, then OpenSky metadata as fallback. Results are cached 24 h in the API (unknown aircraft 1 h) and per browser session. Test directly at `/api/aircraft/<icao24>`.
 
-1. **[hexdb.io](https://hexdb.io)** (`https://hexdb.io/api/v1/aircraft/<icao24>`), a free keyless aircraft database; gives the model (e.g. `A320-232`), type code, registration and registered owner.
-2. **OpenSky** aircraft metadata (`/api/metadata/aircraft/icao/<icao24>`) as a fallback; it can also include operator ICAO/IATA codes.
-
-Results are cached for 24 h in the API (unknown aircraft for 1 h) and per browser session. Test it directly at `/api/aircraft/<icao24>`.
-
-Coverage is incomplete: some aircraft are missing from both databases. The airline code is derived from the callsign (three letters + digits, e.g. `UAL123` -> `UAL`). Private aircraft (e.g. `N673JD`) have no airline, so only the owner/type rows appear when known.
+Coverage is incomplete. The airline code comes from the callsign (three letters then a digit, e.g. `UAL123` gives `UAL`). Private aircraft such as `N673JD` have no airline, so only owner/type rows appear when known.
 
 ## Departure and arrival airports
-When a callsign is present, the app also calls `GET /api/route/<callsign>`, which uses hexdb.io (`https://hexdb.io/api/v1/route/icao/<callsign>`) to find the route and `https://hexdb.io/api/v1/airport/icao/<code>` for the IATA code and name of each airport. The panel shows "Departure" and "Arrival" rows such as `DFW / KDFW – Dallas Fort Worth International Airport`.
-
-Routes are schedule-based and keyed by callsign, so they can differ from the actual flight (diversions, reused callsigns) and are missing for private/general-aviation flights. A callsign that flies several legs (often out and back, e.g. `DFW → ORD → DFW`) cannot be matched to the active leg, so the panel then shows a single "Route" row listing every stop instead of Departure/Arrival. Results are cached for 6 h (unknown routes for 30 min). Test it directly at `/api/route/<callsign>`.
+`/api/route/<callsign>` asks hexdb.io for the route and then for each airport's IATA code and name. Routes are **schedule-based and keyed by callsign**, so they can differ from the real flight (diversions, reused callsigns) and are missing for private flights. A callsign that flies several legs, often out and back (`DFW → ORD → DFW`), cannot be matched to the active leg, so the UI shows one "Route" row listing every stop. Cached 6 h (misses 30 min).
 
 ## Credentials
-Create an **API client** on your OpenSky account page to get a client ID and secret. Put them in the Static Web App environment variables `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET`. The proxy exchanges them for a bearer token (OAuth2 client-credentials). Without them it uses anonymous access, which has lower rate limits.
 
-Never commit credentials or paste them in issues/chat; rotate them if exposed.
+```mermaid
+flowchart LR
+    A[OpenSky account page<br/>create API client] --> B[client ID + secret]
+    B --> C[Azure Static Web App<br/>Environment variables<br/>OPENSKY_CLIENT_ID / SECRET]
+    C --> D[Function exchanges them<br/>for a short-lived token]
+```
+
+Create an **API client** on your OpenSky account page. Put the ID and secret **only** in the Static Web App environment variables; never in the repo, the browser or chat. Rotate them if exposed. Without them the API uses anonymous access, which has lower rate limits.
 
 ## Rate limits
-The proxy caches identical queries for 10 s. On HTTP 429 the web app backs off exponentially (30 s → 120 s).
+```mermaid
+flowchart LR
+    B[Browser polls every 30 s] --> C[API cache 10 s]
+    C --> O[OpenSky]
+    O -->|429| X[API returns 429]
+    X --> Y[Browser doubles wait:<br/>30 → 60 → 120 s max]
+    Y -->|success| Z[back to 30 s]
+```
