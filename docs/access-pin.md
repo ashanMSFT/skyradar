@@ -18,7 +18,20 @@ sequenceDiagram
 
 - The page itself (HTML/JS) is public and contains no secret. The data endpoints reject requests without a valid token, so nobody can use your OpenSky quota without the PIN.
 - Without `APP_PIN` configured, every API route returns 503 (fails closed).
-- The keypad is built from focusable buttons, so arrows + Enter work on Meta Ray-Ban Display glasses.
+- The PIN can contain any characters. The on-screen keyboard is built from focusable buttons, so arrows + Enter work on Meta Ray-Ban Display glasses.
+
+```mermaid
+flowchart LR
+    P[Page buttons] --> L[abc: a-z]
+    P --> U[ABC: A-Z]
+    P --> N["123: digits and !@#$%^&*()-_=+"]
+    P --> S["#+=: brackets, quotes, punctuation"]
+    L & U & N & S --> T[Typed PIN shown as dots]
+    T --> R[Show/Hide to check typing]
+    T --> G[Unlock]
+```
+
+Tips: use **Show** to verify what you typed before **Unlock**; **Del** removes the last character. The device remembers the token afterwards, so you only type the PIN once per device.
 
 ## Set or change the PIN
 

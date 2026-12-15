@@ -252,25 +252,50 @@ $("range").addEventListener("click", () => {
 /* ---------- PIN screen: on-screen keypad, operable with arrows + Enter ---------- */
 
 let pin = "";
-const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "Unlock"];
-for (const k of keys) {
+let reveal = false;
+const MAX_PIN = 64;
+const row = (str) => str.split("");
+// Pages keep each grid small so arrow-key navigation stays short on the glasses.
+const PAGES = {
+  abc: row("abcdefghijklmnopqrstuvwxyz"),
+  ABC: row("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+  "123": row("0123456789!@#$%^&*()-_=+"),
+  "#+=": row("[]{};:'\",.<>/?\\|`~"),
+};
+let page = "abc";
+
+function makeKey(label, onClick, cls = "") {
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = k;
-  b.dataset.key = k;
-  b.addEventListener("click", () => pressKey(k));
-  $("keypad").append(b);
+  b.textContent = label;
+  if (cls) b.className = cls;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function renderKeypad(focusLabel) {
+  const pad = $("keypad");
+  pad.replaceChildren();
+  for (const ch of PAGES[page]) pad.append(makeKey(ch, () => typeChar(ch)));
+  const ctl = document.createElement("div");
+  ctl.className = "ctl";
+  for (const name of Object.keys(PAGES)) {
+    ctl.append(makeKey(name, () => { page = name; renderKeypad(name); }, name === page ? "on" : ""));
+  }
+  ctl.append(makeKey("Del", () => { pin = pin.slice(0, -1); drawPin(); }));
+  ctl.append(makeKey(reveal ? "Hide" : "Show", () => { reveal = !reveal; drawPin(); renderKeypad(reveal ? "Hide" : "Show"); }));
+  ctl.append(makeKey("Unlock", submitPin, "go"));
+  pad.append(ctl);
+  if (focusLabel) [...pad.querySelectorAll("button")].find((x) => x.textContent === focusLabel)?.focus();
+}
+
+function typeChar(ch) {
+  if (pin.length < MAX_PIN) pin += ch;
+  drawPin();
 }
 
 function drawPin() {
-  $("pin-dots").textContent = pin ? "●".repeat(pin.length) : "\u00a0";
-}
-
-async function pressKey(k) {
-  if (k === "Del") pin = pin.slice(0, -1);
-  else if (k === "Unlock") return submitPin();
-  else if (pin.length < 12) pin += k;
-  drawPin();
+  $("pin-dots").textContent = pin ? (reveal ? pin : "●".repeat(pin.length)) : "\u00a0";
 }
 
 async function submitPin() {
@@ -289,10 +314,11 @@ async function submitPin() {
   }
 }
 
+// Desktop keyboards can type the PIN directly.
 document.addEventListener("keydown", (e) => {
-  if (view !== "pin" || e.target.tagName === "BUTTON" && e.key === "Enter") return;
-  if (/^[0-9]$/.test(e.key)) pressKey(e.key);
-  else if (e.key === "Backspace") pressKey("Del");
+  if (view !== "pin" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.length === 1 && e.key !== " ") typeChar(e.key);
+  else if (e.key === "Backspace") { pin = pin.slice(0, -1); drawPin(); }
 });
 
 function lockApp(msg = "Enter your PIN") {
@@ -301,6 +327,8 @@ function lockApp(msg = "Enter your PIN") {
   pin = "";
   drawPin();
   $("pin-msg").textContent = msg;
+  page = "abc";
+  renderKeypad();
   showView("pin");
   $("keypad").querySelector("button").focus();
 }

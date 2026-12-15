@@ -47,6 +47,10 @@ dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--green); overflow
 
 /* PIN keypad */
 #pin-msg { font-size: 18px; margin: 0 16px; }
-#pin-dots { font-size: 28px; letter-spacing: 8px; min-height: 36px; color: var(--green); }
-#keypad { display: grid; grid-template-columns: repeat(3, 120px); gap: 8px; justify-content: center; }
-#keypad button { min-height: 56px; padding: 0; }
+#pin-dots { font-size: 28px; overflow-wrap: anywhere; letter-spacing: 8px; min-height: 36px; color: var(--green); }
+#keypad { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+#keypad button { min-height: 56px; padding: 0; font-size: 20px; }
+#keypad .ctl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#keypad .ctl button { font-size: 16px; }
+#keypad .ctl .on { border-color: var(--amber); }
+#keypad .ctl .go { grid-column: span 2; }
