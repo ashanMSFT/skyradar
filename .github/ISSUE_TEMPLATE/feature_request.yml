@@ -1,0 +1,30 @@
+name: Feature (user story)
+description: A new capability or improvement
+labels: ["type: feature", "status: backlog"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: As a ___, I want ___ so that ___.
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      description: Checklist that defines "done".
+      value: |
+        - [ ] 
+        - [ ] Docs updated
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P1 - must have", "P2 - should have", "P3 - nice to have"]
+    validations: { required: true }
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size estimate
+      options: ["S (under 2h)", "M (half day)", "L (1-2 days)", "XL (split it)"]

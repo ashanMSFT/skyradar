@@ -1,6 +1,8 @@
 # Contributing
 
-1. Fork and create a branch.
+Read [docs/project-management.md](docs/project-management.md) first: every change starts as an issue and ships through a pull request (`Closes #N`).
+
+1. Create a branch `<user>/<issue>-<slug>`.
 2. `npm start` to run locally (front end only); `npm test` before pushing.
 3. Keep `js/geo.js` free of DOM code and cover new math with tests in `tests/`.
 4. The UI must stay usable with focus + Enter only (Meta Ray-Ban Display glasses): every action needs a focusable control and a visible focus outline. See [docs/meta-display-glasses.md](docs/meta-display-glasses.md).
