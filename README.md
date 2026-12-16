@@ -40,6 +40,7 @@ The browser never talks to OpenSky directly (OpenSky blocks it with CORS), so th
 | [docs/meta-display-glasses.md](docs/meta-display-glasses.md) | How the UI works on the glasses |
 | [docs/azure-static-web-apps.md](docs/azure-static-web-apps.md) | Hosting and the deploy pipeline, setup step by step |
 | [docs/access-pin.md](docs/access-pin.md) | PIN lock: how it works and how to set `APP_PIN` |
+| [docs/project-management.md](docs/project-management.md) | Work items, sprints, board, PR workflow |
 | [docs/configuration.md](docs/configuration.md) | Every setting and secret |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptom → fix, plus lessons learned |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Working on the repo safely |

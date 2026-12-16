@@ -1,0 +1,13 @@
+name: Task / chore
+description: Technical work, docs, or maintenance with no user-visible change
+labels: ["type: chore", "status: backlog"]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What needs doing and why? }
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      value: "- [ ] "
